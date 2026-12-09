@@ -1,0 +1,31 @@
+name: Format
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  workspace-rustfmt:
+    name: Rustfmt workspace
+    if: github.event_name == 'push' || (github.event.pull_request.number == 2 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/cargo-fmt')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RUSTUP_TOOLCHAIN: '1.92.0'
+      FORMAT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.FORMAT_SHA }}
+          persist-credentials: false
+      - name: Check workspace formatting
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$FORMAT_SHA"
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt
+          cargo fmt --all -- --check
